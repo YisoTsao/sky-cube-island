@@ -91,7 +91,15 @@ export function makeDailyLevel(date: string): LevelDef {
   const hit = cache.get(date);
   if (hit) return hit;
   const spec = dailySpec(date);
-  const level: LevelDef = { ...generateLevel(spec), daily: { date, modifiers: [spec.modifier] } };
+  // Some date seeds give a layout the generator rejects; nudge the seed until one builds,
+  // so the daily tab (and the title screen with it) never crashes on such a day.
+  let built: LevelDef | null = null;
+  let firstError: unknown;
+  for (let k = 0; k < 50 && !built; k++) {
+    try { built = generateLevel(k === 0 ? spec : { ...spec, seed: spec.seed + k * 7919 }); } catch (e) { firstError ??= e; }
+  }
+  if (!built) throw firstError;
+  const level: LevelDef = { ...built, daily: { date, modifiers: [spec.modifier] } };
   cache.set(date, level);
   return level;
 }
